@@ -12,6 +12,7 @@ import {
   X,
   ChevronDown,
   Sparkles,
+  FileText,
 } from 'lucide-react';
 
 export const Navbar = () => {
@@ -23,6 +24,7 @@ export const Navbar = () => {
 
   const navLinks = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { label: 'Resume Analysis', path: '/resume', icon: FileText },
     { label: 'AI Mock Interview', path: '/interview/studio', icon: Mic },
     { label: 'Recruiter Scorecards', path: '/interviews', icon: Award },
     { label: 'Profile', path: '/profile', icon: User },

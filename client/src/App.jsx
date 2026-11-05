@@ -10,6 +10,7 @@ import ForgotPassword from './pages/auth/ForgotPassword';
 import ResetPassword from './pages/auth/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
+import ResumeAnalysisPage from './pages/ResumeAnalysisPage';
 import InterviewStudioPage from './pages/InterviewStudioPage';
 import ScorecardPage from './pages/ScorecardPage';
 
@@ -38,6 +39,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/resume"
+            element={
+              <ProtectedRoute>
+                <ResumeAnalysisPage />
               </ProtectedRoute>
             }
           />

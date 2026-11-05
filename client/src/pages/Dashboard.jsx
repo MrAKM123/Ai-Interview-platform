@@ -150,7 +150,7 @@ export const Dashboard = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Link
                   to="/interview/studio"
                   className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 transition-all space-y-3"
@@ -160,14 +160,34 @@ export const Dashboard = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-white group-hover:text-emerald-400 transition-colors">
-                      Live AI Technical Interview
+                      Live AI Mock Interview
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      Conversational turn-taking, real-time voice capture, and follow-up questioning by AI Alex.
+                      Conversational turn-taking, real-time voice capture, and follow-up questioning.
                     </p>
                   </div>
                   <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium pt-1">
                     Launch Studio <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+
+                <Link
+                  to="/resume"
+                  className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-teal-500/50 transition-all space-y-3"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 group-hover:scale-105 transition-transform">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-white group-hover:text-teal-400 transition-colors">
+                      Resume Skill Diagnostics
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      PDF parsing, project analysis, and Gemini questions tailored to your resume.
+                    </p>
+                  </div>
+                  <span className="text-xs text-teal-400 flex items-center gap-1 font-medium pt-1">
+                    Analyze Resume <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </Link>
 
@@ -180,10 +200,10 @@ export const Dashboard = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">
-                      Recruiter Evaluation Reports
+                      Recruiter Scorecards
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      LLM-as-a-Judge rubrics, competency radar, and interactive verbatim quote evidence.
+                      LLM-as-a-Judge rubrics, competency radar, and interactive quote evidence.
                     </p>
                   </div>
                   <span className="text-xs text-indigo-400 flex items-center gap-1 font-medium pt-1">
