@@ -10,6 +10,8 @@ import { registerSocketHandlers } from './sockets/index.js';
 import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
+import jdRoutes from './routes/jdRoutes.js';
+import interviewConfigRoutes from './routes/interviewConfigRoutes.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
 
 dotenv.config();
@@ -82,6 +84,8 @@ app.get('/api/health', (req, res) => {
 // REST API Routes
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/resume', resumeRoutes);
+app.use('/api/jd', jdRoutes);
+app.use('/api/interview', interviewConfigRoutes);
 app.use('/api', reportRoutes);
 
 // Initialize Socket.io

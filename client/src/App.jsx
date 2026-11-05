@@ -11,6 +11,8 @@ import ResetPassword from './pages/auth/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import ResumeAnalysisPage from './pages/ResumeAnalysisPage';
+import JobDescriptionAnalysisPage from './pages/JobDescriptionAnalysisPage';
+import InterviewSetupPage from './pages/InterviewSetupPage';
 import InterviewStudioPage from './pages/InterviewStudioPage';
 import ScorecardPage from './pages/ScorecardPage';
 
@@ -47,6 +49,22 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ResumeAnalysisPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jd-analysis"
+            element={
+              <ProtectedRoute>
+                <JobDescriptionAnalysisPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/setup"
+            element={
+              <ProtectedRoute>
+                <InterviewSetupPage />
               </ProtectedRoute>
             }
           />

@@ -19,8 +19,8 @@ export const TurnState = {
 
 /**
  * InterviewSessionManager
- * Orchestrates STT, VAD silence gating, LLM streaming, TTS generation,
- * and post-interview automated evaluation reporting.
+ * Orchestrates STT, VAD silence gating, configured question progression,
+ * LLM streaming (Gemini/Groq), TTS generation, and post-interview automated evaluation.
  */
 export class InterviewSessionManager {
   constructor(io) {
@@ -47,27 +47,54 @@ export class InterviewSessionManager {
    * Initialize context for connected interview socket
    */
   async initSession(socket, sessionToken, role = 'Senior Full-Stack Engineer', candidateId = null) {
+    // 1. Check if session was already configured in sessionStore
+    let existingSession = null;
+    try {
+      existingSession = await sessionStore.getSession(sessionToken);
+    } catch (err) {
+      console.warn('[InterviewManager] Check existing session note:', err.message);
+    }
+
+    const assignedRole = existingSession?.role || role || 'Senior Full-Stack Engineer';
+    const configuredQuestions = existingSession?.configuredQuestions || [];
+    const initialIndex = existingSession?.currentQuestionIndex || 0;
+
+    let initialGreeting = `Hi there! I'm Alex, your technical interviewer today for the ${assignedRole} position at hireYou. Whenever you're ready, let's begin by discussing your background and core architectural experience.`;
+    
+    if (configuredQuestions.length > 0) {
+      const q = configuredQuestions[initialIndex];
+      initialGreeting = `Hi there! I'm Alex, your interviewer today for the ${assignedRole} role. We've prepared a focused series of ${configuredQuestions.length} questions. Let's begin: ${q.questionText || q}`;
+    }
+
     const session = {
       socketId: socket.id,
       sessionToken,
-      role,
+      role: assignedRole,
       candidateId,
       startTime: Date.now(),
       state: TurnState.WAITING_FOR_USER,
       candidateTranscriptAccumulator: '',
       silenceTimer: null,
       silenceThresholdMs: 2000,
-      conversationHistory: [
-        {
-          role: 'assistant',
-          content: `Hi there! I'm Alex, your technical interviewer today for the ${role} role at hireYou. Whenever you're ready, let's begin by discussing your experience with real-time web applications and distributed systems.`,
-          timestamp: new Date(),
-        },
-      ],
+      configuredQuestions,
+      currentQuestionIndex: initialIndex,
+      conversationHistory: existingSession?.transcript?.length
+        ? existingSession.transcript.map((t) => ({
+            role: t.speaker === 'ai' ? 'assistant' : 'user',
+            content: t.text,
+            timestamp: t.timestamp || new Date(),
+          }))
+        : [
+            {
+              role: 'assistant',
+              content: initialGreeting,
+              timestamp: new Date(),
+            },
+          ],
     };
 
     this.sessions.set(socket.id, session);
-    console.log(`[InterviewManager] Initialized interview session for socket: ${socket.id} (Token: ${sessionToken})`);
+    console.log(`[InterviewManager] Initialized interview session for socket: ${socket.id} (Token: ${sessionToken}, Questions: ${configuredQuestions.length})`);
 
     // Create STT WebSocket stream
     sttService.createLiveStream(socket.id, { sampleRate: 16000 });
@@ -78,13 +105,25 @@ export class InterviewSessionManager {
       role: session.role,
     });
 
-    // Ensure session document exists or is initialized in store
+    // Notify client of interview questions pipeline
+    socket.emit('session_ready', {
+      sessionToken,
+      role: session.role,
+      configuredQuestions: session.configuredQuestions,
+      currentQuestionIndex: session.currentQuestionIndex,
+      totalQuestions: session.configuredQuestions.length,
+      currentQuestion: session.configuredQuestions[session.currentQuestionIndex] || null,
+    });
+
+    // Ensure session document exists or is updated in store
     try {
       await sessionStore.saveSession({
         sessionToken,
-        role,
+        role: session.role,
         status: 'in_progress',
         startedAt: new Date(),
+        configuredQuestions: session.configuredQuestions,
+        currentQuestionIndex: session.currentQuestionIndex,
         socketConnectionInfo: {
           socketId: socket.id,
           connectedAt: new Date(),
@@ -167,7 +206,54 @@ export class InterviewSessionManager {
   }
 
   /**
-   * Silence confirmed: Lock candidate turn & trigger LLM + TTS pipeline
+   * Handle candidate submitting written text or Web Speech API input directly
+   */
+  async handleCandidateTextAnswer(socketId, text) {
+    const session = this.sessions.get(socketId);
+    if (!session || session.state === TurnState.INTERVIEW_ENDED) return;
+
+    if (session.silenceTimer) {
+      clearTimeout(session.silenceTimer);
+      session.silenceTimer = null;
+    }
+
+    session.candidateTranscriptAccumulator = text;
+    await this.commitCandidateTurn(socketId);
+  }
+
+  /**
+   * Skip directly to next configured question
+   */
+  async skipToNextQuestion(socketId) {
+    const session = this.sessions.get(socketId);
+    if (!session || session.state === TurnState.INTERVIEW_ENDED) return;
+
+    if (session.configuredQuestions.length > 0 && session.currentQuestionIndex < session.configuredQuestions.length - 1) {
+      session.currentQuestionIndex += 1;
+      const nextQ = session.configuredQuestions[session.currentQuestionIndex];
+      const prompt = `Let's move ahead to the next question: ${nextQ.questionText || nextQ}`;
+
+      session.conversationHistory.push({
+        role: 'assistant',
+        content: prompt,
+        timestamp: new Date(),
+      });
+
+      this.io.to(socketId).emit('ai_response_complete', {
+        fullText: prompt,
+        latencyMs: 50,
+      });
+
+      this.io.to(socketId).emit('question_updated', {
+        currentQuestionIndex: session.currentQuestionIndex,
+        totalQuestions: session.configuredQuestions.length,
+        currentQuestion: nextQ,
+      });
+    }
+  }
+
+  /**
+   * Silence confirmed or answer submitted: Lock candidate turn & trigger LLM + TTS pipeline
    */
   async commitCandidateTurn(socketId) {
     const session = this.sessions.get(socketId);
@@ -210,13 +296,22 @@ export class InterviewSessionManager {
       },
     });
 
+    // Check questions in pipeline
+    const currentQ = session.configuredQuestions[session.currentQuestionIndex] || null;
+    const nextQ = session.configuredQuestions[session.currentQuestionIndex + 1] || null;
+
     try {
       this.io.to(socketId).emit('ai_response_start', { timestamp: Date.now() });
 
-      const response = await llmService.streamInterviewResponse({
-        conversationHistory: session.conversationHistory.slice(-6).map(h => ({ role: h.role, content: h.content })),
+      await llmService.streamInterviewResponse({
+        conversationHistory: session.conversationHistory.slice(-6).map((h) => ({
+          role: h.role,
+          content: h.content,
+        })),
         candidateResponse: userText,
         role: session.role,
+        currentQuestion: currentQ,
+        nextQuestion: nextQ,
         onToken: (token) => {
           this.io.to(socketId).emit('ai_token', { token });
           sentenceBuffer.addToken(token);
@@ -233,6 +328,16 @@ export class InterviewSessionManager {
             fullText: result.fullText,
             latencyMs: result.totalLatencyMs,
           });
+
+          // Advance question index if there was a next question
+          if (nextQ && session.currentQuestionIndex < session.configuredQuestions.length - 1) {
+            session.currentQuestionIndex += 1;
+            this.io.to(socketId).emit('question_updated', {
+              currentQuestionIndex: session.currentQuestionIndex,
+              totalQuestions: session.configuredQuestions.length,
+              currentQuestion: session.configuredQuestions[session.currentQuestionIndex],
+            });
+          }
 
           setTimeout(() => {
             if (session.state !== TurnState.INTERVIEW_ENDED) {
@@ -288,9 +393,11 @@ export class InterviewSessionManager {
         status: 'evaluating',
         durationSeconds,
         endedAt: new Date(),
+        configuredQuestions: session.configuredQuestions,
+        currentQuestionIndex: session.currentQuestionIndex,
       });
 
-      // Dispatch async LLM-as-a-Judge evaluation task
+      // Dispatch async LLM-as-a-Judge evaluation task (Gemini / Groq)
       const report = await evaluationService.evaluateSession(doc);
 
       this.io.to(socketId).emit('interview_evaluated', {

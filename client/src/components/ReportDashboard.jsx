@@ -294,11 +294,57 @@ export default function ReportDashboard({
             </div>
           </div>
 
+          {/* Personalized Actionable Study Plan */}
+          {report.personalizedStudyPlan?.length > 0 && (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center space-x-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                    Personalized AI Study & Practice Plan
+                  </h4>
+                </div>
+                <span className="text-[10px] font-mono text-slate-500">
+                  {report.personalizedStudyPlan.length} Targeted Objectives
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {report.personalizedStudyPlan.map((plan, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-200">
+                        {plan.topic}
+                      </span>
+                      <span
+                        className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded font-semibold ${
+                          plan.priority === 'High'
+                            ? 'bg-rose-950/80 text-rose-300 border border-rose-800'
+                            : plan.priority === 'Medium'
+                            ? 'bg-amber-950/80 text-amber-300 border border-amber-800'
+                            : 'bg-slate-900 text-slate-400 border border-slate-800'
+                        }`}
+                      >
+                        {plan.priority} Priority
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      {plan.actionableExercise}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Anti-Gaming & Guardrail Status */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-teal-400" />
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span className="text-xs font-bold text-white">
                   Integrity & Anti-Gaming Guardrails
                 </span>
@@ -322,6 +368,28 @@ export default function ReportDashboard({
                 No prompt injections, adversarial role swaps, or memorized response patterns detected during this session.
               </p>
             )}
+          </div>
+
+          {/* Action Navigation Footer */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href="/interview/setup"
+              className="flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-center transition-colors shadow-sm"
+            >
+              Configure Another Mock Interview
+            </a>
+            <a
+              href="/jd-analysis"
+              className="py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors"
+            >
+              Analyze Job Match
+            </a>
+            <button
+              onClick={() => window.print()}
+              className="py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-950 hover:bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition-colors"
+            >
+              Print Scorecard
+            </button>
           </div>
         </div>
 

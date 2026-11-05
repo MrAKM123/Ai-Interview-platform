@@ -43,6 +43,18 @@ export const registerSocketHandlers = (io) => {
       await interviewManager.endInterview(socket.id);
     });
 
+    // Candidate submits text answer (or recognized Web Speech API dictation)
+    socket.on('candidate_text_answer', async ({ text }) => {
+      if (text && typeof text === 'string') {
+        await interviewManager.handleCandidateTextAnswer(socket.id, text.trim());
+      }
+    });
+
+    // Candidate skips to next configured question
+    socket.on('skip_question', async () => {
+      await interviewManager.skipToNextQuestion(socket.id);
+    });
+
     // --- PHASE 2 & 3: AUDIO STREAMING & STT PIPELINE ---
 
     // 1. Audio Stream Start

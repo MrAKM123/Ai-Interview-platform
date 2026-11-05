@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Sparkles,
   FileText,
+  Briefcase,
 } from 'lucide-react';
 
 export const Navbar = () => {
@@ -24,9 +25,10 @@ export const Navbar = () => {
 
   const navLinks = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { label: 'Resume Analysis', path: '/resume', icon: FileText },
-    { label: 'AI Mock Interview', path: '/interview/studio', icon: Mic },
-    { label: 'Recruiter Scorecards', path: '/interviews', icon: Award },
+    { label: 'Resume Review', path: '/resume', icon: FileText },
+    { label: 'Job Match', path: '/jd-analysis', icon: Briefcase },
+    { label: 'Mock Interview', path: '/interview/setup', icon: Mic },
+    { label: 'Scorecards', path: '/interviews', icon: Award },
     { label: 'Profile', path: '/profile', icon: User },
   ];
 

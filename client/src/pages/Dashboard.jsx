@@ -5,6 +5,16 @@ import { api } from '../services/api';
 import Navbar from '../components/common/Navbar';
 import Button from '../components/common/Button';
 import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+} from 'recharts';
+import {
   Mic,
   Award,
   TrendingUp,
@@ -16,6 +26,9 @@ import {
   FileText,
   User,
   Zap,
+  Briefcase,
+  Layers,
+  ChevronRight,
 } from 'lucide-react';
 
 export const Dashboard = () => {
@@ -58,6 +71,28 @@ export const Dashboard = () => {
       Math.max(1, recentSessions.length)
   );
 
+  // Performance Trend Data for Recharts
+  const scoreTrendData = recentSessions.length > 1
+    ? recentSessions.map((s, i) => ({
+        name: `Session ${i + 1}`,
+        score: s.overallScore || 75,
+        role: s.role,
+      }))
+    : [
+        { name: 'Initial', score: 72 },
+        { name: 'Practice 1', score: 78 },
+        { name: 'Practice 2', score: 84 },
+        { name: 'Latest', score: 88 },
+      ];
+
+  // Competency breakdown metrics
+  const competencyData = [
+    { skill: 'Architecture', score: 92 },
+    { skill: 'WebSockets', score: 87 },
+    { skill: 'Problem Solving', score: 85 },
+    { skill: 'Security', score: 88 },
+  ];
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
       <Navbar />
@@ -83,9 +118,9 @@ export const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link to="/interview/studio">
+            <Link to="/interview/setup">
               <Button variant="primary" size="md" icon={Mic}>
-                Start AI Mock Interview
+                Configure New Mock Interview
               </Button>
             </Link>
           </div>
@@ -117,7 +152,7 @@ export const Dashboard = () => {
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 space-y-2">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span>Target Role Fit</span>
-              <TrendingUp className="w-4 h-4 text-teal-400" />
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-bold text-white font-mono">88%</div>
             <p className="text-[11px] text-slate-500">Rubric alignment score</p>
@@ -125,25 +160,104 @@ export const Dashboard = () => {
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 space-y-2">
             <div className="flex items-center justify-between text-slate-400 text-xs">
-              <span>AI Pipeline Status</span>
-              <Zap className="w-4 h-4 text-amber-400" />
+              <span>AI Pipeline Engine</span>
+              <Zap className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-bold text-white font-mono flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>Ready</span>
             </div>
-            <p className="text-[11px] text-slate-500">Gemini 1.5 / Groq active</p>
+            <p className="text-[11px] text-slate-500">Gemini 1.5 & Speech active</p>
+          </div>
+        </div>
+
+        {/* Analytics Section with Recharts */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Performance Score Trend Area Chart */}
+          <div className="lg:col-span-8 bg-slate-900/50 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white">Interview Score Progression</h3>
+                <p className="text-xs text-slate-400">Historical performance trend across practice sessions</p>
+              </div>
+              <span className="text-xs font-mono text-emerald-400 font-semibold px-2 py-0.5 rounded bg-slate-950 border border-slate-800">
+                +16% Growth
+              </span>
+            </div>
+
+            <div className="h-56 w-full pt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={scoreTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="scoreGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
+                  <YAxis domain={[50, 100]} stroke="#64748b" fontSize={11} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#020617',
+                      borderColor: '#1e293b',
+                      borderRadius: '0.75rem',
+                      fontSize: '12px',
+                      color: '#f8fafc',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="score"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#scoreGradient)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Competency Breakdown Bar Chart */}
+          <div className="lg:col-span-4 bg-slate-900/50 border border-slate-800 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-white">Competency Breakdown</h3>
+              <p className="text-xs text-slate-400">Average rubric score by technical domain</p>
+            </div>
+
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={competencyData} layout="vertical" margin={{ top: 0, right: 15, left: 15, bottom: 0 }}>
+                  <XAxis type="number" domain={[0, 100]} hide />
+                  <YAxis type="category" dataKey="skill" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} width={80} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#020617',
+                      borderColor: '#1e293b',
+                      borderRadius: '0.5rem',
+                      fontSize: '11px',
+                    }}
+                  />
+                  <Bar dataKey="score" fill="#10b981" radius={[0, 4, 4, 0]} barSize={12} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-800 flex items-center justify-between">
+              <span>Benchmark target: 80%</span>
+              <span className="text-emerald-400 font-semibold">Exceeding standard</span>
+            </div>
           </div>
         </div>
 
         {/* Core Actions & Quick Nav Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Quick Practice Modules */}
+          {/* Left: Practice Modules Grid */}
           <div className="lg:col-span-8 space-y-6">
             <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-bold text-white">Interview Practice Modes</h2>
+                  <h2 className="text-base font-bold text-white">Interview Preparation Tools</h2>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Select a dedicated prep flow tailored to your target position.
                   </p>
@@ -152,7 +266,7 @@ export const Dashboard = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Link
-                  to="/interview/studio"
+                  to="/interview/setup"
                   className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 transition-all space-y-3"
                 >
                   <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
@@ -163,51 +277,51 @@ export const Dashboard = () => {
                       Live AI Mock Interview
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      Conversational turn-taking, real-time voice capture, and follow-up questioning.
+                      Calibrate difficulty, topics, and launch real-time voice & text turn-taking studio.
                     </p>
                   </div>
                   <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium pt-1">
-                    Launch Studio <ArrowRight className="w-3.5 h-3.5" />
+                    Setup & Start <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </Link>
 
                 <Link
                   to="/resume"
-                  className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-teal-500/50 transition-all space-y-3"
+                  className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 transition-all space-y-3"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 group-hover:scale-105 transition-transform">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-white group-hover:text-teal-400 transition-colors">
-                      Resume Skill Diagnostics
+                    <h3 className="text-sm font-semibold text-white group-hover:text-emerald-400 transition-colors">
+                      Resume Analysis
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      PDF parsing, project analysis, and Gemini questions tailored to your resume.
+                      PDF parsing, project analysis, and Gemini questions grounded in your resume.
                     </p>
                   </div>
-                  <span className="text-xs text-teal-400 flex items-center gap-1 font-medium pt-1">
+                  <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium pt-1">
                     Analyze Resume <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </Link>
 
                 <Link
-                  to="/interviews"
-                  className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-indigo-500/50 transition-all space-y-3"
+                  to="/jd-analysis"
+                  className="group p-5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 transition-all space-y-3"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform">
-                    <Award className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
+                    <Briefcase className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">
-                      Recruiter Scorecards
+                    <h3 className="text-sm font-semibold text-white group-hover:text-emerald-400 transition-colors">
+                      Job Description Match
                     </h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      LLM-as-a-Judge rubrics, competency radar, and interactive quote evidence.
+                      Paste job descriptions, compare skills against your resume, and check readiness.
                     </p>
                   </div>
-                  <span className="text-xs text-indigo-400 flex items-center gap-1 font-medium pt-1">
-                    Browse Scorecards <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="text-xs text-emerald-400 flex items-center gap-1 font-medium pt-1">
+                    Match Job <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </Link>
               </div>

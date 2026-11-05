@@ -1,67 +1,81 @@
 import mongoose from 'mongoose';
 
-const interviewQuestionSchema = new mongoose.Schema({
-  topic: { type: String, required: true },
-  questionText: { type: String, required: true },
-  expectedKeyPoints: [{ type: String }],
-  difficulty: {
-    type: String,
-    enum: ['easy', 'medium', 'hard'],
-    default: 'medium',
+const generatedQuestionSchema = new mongoose.Schema(
+  {
+    questionNumber: { type: Number, required: true },
+    questionText: { type: String, required: true },
+    topic: { type: String, default: 'General' },
+    difficulty: {
+      type: String,
+      enum: ['easy', 'medium', 'hard'],
+      default: 'medium',
+    },
+    expectedKeyPoints: [{ type: String }],
+    contextSource: { type: String, default: 'general' }, // "resume" | "job_description" | "topic" | "general"
   },
-  weight: { type: Number, default: 1 },
-});
-
-const rubricCriteriaSchema = new mongoose.Schema({
-  criterion: { type: String, required: true }, // e.g. "Problem Solving", "System Architecture", "Communication"
-  description: { type: String },
-  maxScore: { type: Number, default: 10 },
-  weight: { type: Number, default: 1 },
-});
+  { _id: true }
+);
 
 const interviewSchema = new mongoose.Schema(
   {
-    organizationId: {
+    userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Organization',
-      required: [true, 'Organization reference is required'],
+      ref: 'User',
+      required: true,
       index: true,
-    },
-    title: {
-      type: String,
-      required: [true, 'Interview title is required'],
-      trim: true,
     },
     role: {
       type: String,
-      required: [true, 'Target role is required'],
+      required: true,
       trim: true,
     },
-    jobDescription: {
+    interviewType: {
       type: String,
-      default: '',
+      enum: ['technical', 'hr', 'mixed', 'resume', 'job_description'],
+      default: 'technical',
     },
-    techStack: [{ type: String, trim: true }],
-    seniorityLevel: {
+    experienceLevel: {
       type: String,
-      enum: ['intern', 'junior', 'mid', 'senior', 'staff', 'lead'],
+      enum: ['entry', 'junior', 'mid', 'senior', 'lead'],
       default: 'mid',
+    },
+    difficulty: {
+      type: String,
+      enum: ['easy', 'medium', 'hard'],
+      default: 'medium',
     },
     durationMinutes: {
       type: Number,
       default: 30,
-      min: 5,
-      max: 120,
+      min: 10,
+      max: 90,
     },
-    promptTemplate: {
+    questionCount: {
+      type: Number,
+      default: 5,
+      min: 2,
+      max: 15,
+    },
+    topics: [{ type: String, trim: true }],
+    resumeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+    },
+    jobDescriptionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'JobDescription',
+    },
+    generatedQuestions: [generatedQuestionSchema],
+    status: {
       type: String,
-      default: `You are an expert, friendly, yet rigorous technical interviewer for hireYou. Your goal is to evaluate the candidate across system design, code fundamentals, and communication skills. Adapt dynamically based on the candidate's answers. Keep your responses concise (under 2-3 sentences per turn) for low-latency conversational audio flow.`,
+      enum: ['configured', 'in_progress', 'completed', 'evaluated'],
+      default: 'configured',
+      index: true,
     },
-    questions: [interviewQuestionSchema],
-    rubrics: [rubricCriteriaSchema],
-    isActive: {
-      type: Boolean,
-      default: true,
+    overallScore: {
+      type: Number,
+      min: 0,
+      max: 100,
     },
   },
   {
