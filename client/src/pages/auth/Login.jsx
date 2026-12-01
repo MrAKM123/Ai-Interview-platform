@@ -3,7 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import { Radio, Mail, Lock, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import BrandMark from '../../components/common/BrandMark';
+import { Mail, Lock, ArrowRight, Check, AlertCircle } from 'lucide-react';
 
 export const Login = () => {
   const { login } = useAuth();
@@ -26,7 +27,7 @@ export const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.email || !formData.password) {
-      setError('Please provide both email and password.');
+      setError('Please enter both your email and password.');
       return;
     }
 
@@ -37,7 +38,7 @@ export const Login = () => {
       await login(formData);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      setError(err.message || 'Sign in failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -45,106 +46,165 @@ export const Login = () => {
 
   const fillDemoAccount = () => {
     setFormData({
-      email: 'alex.mercer@hireyou.dev',
+      email: 'aarav.sharma@hireyou.dev',
       password: 'Password123!',
     });
     setError(null);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-emerald-500 selection:text-slate-950">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mb-1">
-          <Radio className="w-5 h-5" />
+    <div className="min-h-screen bg-[#F7F6F2] text-zinc-900 grid lg:grid-cols-12">
+      {/* Left Editorial Column */}
+      <div className="hidden lg:flex lg:col-span-5 bg-zinc-900 text-zinc-100 p-10 xl:p-14 flex-col justify-between">
+        <div>
+          <Link to="/login" className="inline-flex items-center gap-2.5">
+            <BrandMark className="w-8 h-8" />
+            <span className="font-semibold text-base tracking-tight text-white">HireYou</span>
+          </Link>
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-          Sign in to HireYou
-        </h1>
-        <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-          AI-powered mock interviews, resume diagnostic benchmarks, and recruiter-grade feedback.
-        </p>
+
+        <div className="space-y-8 max-w-md">
+          <div className="space-y-4">
+            <h2 className="font-serif text-4xl leading-[1.15] text-white font-normal">
+              Practice interviews the way engineering teams actually hire.
+            </h2>
+            <p className="text-sm text-zinc-400 leading-relaxed">
+              Run structured voice or text mock interviews grounded in your resume and target job posting, then review line-by-line transcript feedback.
+            </p>
+          </div>
+
+          <ul className="space-y-3 text-sm text-zinc-300">
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
+              <span>Questions tailored to your resume projects and target role</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
+              <span>Spoken or typed answers with natural follow-up prompts</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
+              <span>Scorecards tied directly to quotes from your transcript</span>
+            </li>
+          </ul>
+        </div>
+
+        {/* Mini Sample Scorecard Snippet */}
+        <div className="rounded-xl bg-zinc-800/70 border border-zinc-700/80 p-4 max-w-md space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-zinc-300">Sample Session Review</span>
+            <span className="font-mono text-emerald-400 font-semibold">88 / 100</span>
+          </div>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            “Clear explanation of Redis Pub/Sub fan-out and reconnection backoff. Next step: walk through backpressure handling under burst traffic.”
+          </p>
+        </div>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-          {/* Subtle top edge glow */}
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+      {/* Right Sign-In Column */}
+      <div className="lg:col-span-7 flex flex-col justify-center px-4 py-12 sm:px-8">
+        <div className="w-full max-w-md mx-auto space-y-6">
+          <div className="lg:hidden flex items-center gap-2.5">
+            <BrandMark className="w-7 h-7" />
+            <span className="font-semibold text-base text-zinc-900">HireYou</span>
+          </div>
 
-          {error && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs flex items-start space-x-2">
-              <span className="shrink-0 text-rose-400 font-bold">•</span>
-              <span>{error}</span>
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+              Sign in to your account
+            </h1>
+            <p className="text-sm text-zinc-600">
+              Pick up where you left off with your interview prep and saved scorecards.
+            </p>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="Work or Personal Email"
-              type="email"
-              name="email"
-              placeholder="you@domain.com"
-              icon={Mail}
-              value={formData.email}
-              onChange={handleChange}
-              required
-              autoFocus
-            />
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-slate-300">Password</label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors"
-                >
-                  Forgot password?
-                </Link>
+          <div className="bg-white border border-[#E5E2DA] rounded-2xl p-6 sm:p-8 shadow-sm">
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               <Input
-                type="password"
-                name="password"
-                placeholder="••••••••"
-                icon={Lock}
-                value={formData.password}
+                label="Email address"
+                type="email"
+                name="email"
+                autoComplete="username"
+                spellCheck="false"
+                enterKeyHint="next"
+                placeholder="you@example.com"
+                icon={Mail}
+                value={formData.email}
                 onChange={handleChange}
                 required
+                autoFocus
               />
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="login-password" className="text-sm font-medium text-zinc-800">
+                    Password <span className="text-rose-700" aria-hidden="true">*</span>
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-blue-700 hover:text-blue-800 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <Input
+                  id="login-password"
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  placeholder="Enter your password"
+                  icon={Lock}
+                  showPasswordToggle
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                className="w-full mt-2"
+                isLoading={loading}
+              >
+                Sign in <ArrowRight className="w-4 h-4" />
+              </Button>
+            </form>
+
+            <div className="mt-5 pt-5 border-t border-[#EFECE6] flex items-center justify-between gap-3">
+              <span className="text-xs text-zinc-500">Just testing locally?</span>
+              <button
+                type="button"
+                onClick={fillDemoAccount}
+                className="text-xs font-medium text-zinc-700 hover:text-zinc-900 underline underline-offset-4"
+              >
+                Fill demo credentials
+              </button>
             </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              className="w-full mt-2"
-              isLoading={loading}
-            >
-              Sign In to Workspace <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </form>
-
-          {/* Quick Demo Credentials Assistant */}
-          <div className="mt-6 pt-5 border-t border-slate-800/80">
-            <button
-              type="button"
-              onClick={fillDemoAccount}
-              className="w-full py-2 px-3 rounded-lg bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-400 hover:text-slate-200 text-xs font-mono transition-colors flex items-center justify-center gap-2 group"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-              <span>Fill Demo Credentials (1-Click)</span>
-            </button>
           </div>
-        </div>
 
-        {/* Footer Link */}
-        <p className="mt-6 text-center text-xs text-slate-500">
-          Don't have an account yet?{' '}
-          <Link
-            to="/register"
-            className="font-medium text-emerald-400 hover:text-emerald-300 transition-colors underline underline-offset-4"
-          >
-            Create an account
-          </Link>
-        </p>
+          <p className="text-center text-sm text-zinc-600">
+            New to HireYou?{' '}
+            <Link
+              to="/register"
+              className="font-semibold text-zinc-900 hover:text-blue-700 underline underline-offset-4"
+            >
+              Create an account
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

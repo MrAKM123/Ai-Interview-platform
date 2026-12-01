@@ -219,7 +219,9 @@ export const forgotPassword = async (req, res, next) => {
       resetPasswordExpire,
     });
 
-    const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${resetToken}`;
+    const baseClientUrl =
+      process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
+    const resetUrl = `${baseClientUrl.split(',')[0].trim()}/reset-password/${resetToken}`;
 
     return res.status(200).json({
       success: true,

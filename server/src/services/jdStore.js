@@ -76,21 +76,24 @@ class JdStore {
   async deleteJd(jdId, userId) {
     const jid = jdId?.toString();
     const uid = userId?.toString();
+    let deletedInMongo = false;
 
     if (this.isMongoConnected()) {
       try {
-        await JobDescription.findOneAndDelete({ _id: jid, userId: uid });
+        const res = await JobDescription.findOneAndDelete({ _id: jid, userId: uid });
+        deletedInMongo = Boolean(res);
       } catch (err) {
         console.warn('[JdStore] Mongo deleteJd fallback:', err.message);
       }
     }
 
     const item = this.memoryJds.get(jid);
+    let deletedInMemory = false;
     if (item && item.userId?.toString() === uid) {
       this.memoryJds.delete(jid);
-      return true;
+      deletedInMemory = true;
     }
-    return false;
+    return deletedInMongo || deletedInMemory;
   }
 }
 

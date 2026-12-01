@@ -13,7 +13,9 @@ import { socket } from '../services/socket';
 export function useAudioStream({
   sessionToken = 'default-session',
   timeslice = 250, // 250ms buffer slices for conversational responsiveness
+  streamToServer = false,
   onChunkSent = null,
+  onLevel = null,
 } = {}) {
   const [isRecording, setIsRecording] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -33,6 +35,11 @@ export function useAudioStream({
   const animFrameRef = useRef(null);
   const chunkIndexRef = useRef(0);
   const timerIntervalRef = useRef(null);
+  const onLevelRef = useRef(onLevel);
+
+  useEffect(() => {
+    onLevelRef.current = onLevel;
+  }, [onLevel]);
 
   // Supported MIME type detection (prefers audio/webm;codecs=opus)
   const getSupportedMimeType = () => {
@@ -64,21 +71,24 @@ export function useAudioStream({
       source.connect(analyser);
       analyserRef.current = analyser;
 
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const dataArray = new Uint8Array(analyser.fftSize);
 
       const updateMeter = () => {
         if (!analyserRef.current) return;
-        analyserRef.current.getByteFrequencyData(dataArray);
-        
-        // Calculate average volume
-        let sum = 0;
+        analyserRef.current.getByteTimeDomainData(dataArray);
+
+        // RMS loudness calculation (much more accurate for speech vs background noise)
+        let sumSq = 0;
         for (let i = 0; i < dataArray.length; i++) {
-          sum += dataArray[i];
+          const sample = (dataArray[i] - 128) / 128;
+          sumSq += sample * sample;
         }
-        const average = sum / dataArray.length;
-        // Normalize to 0 - 100
-        const normalized = Math.min(100, Math.round((average / 128) * 100));
+        const rms = Math.sqrt(sumSq / dataArray.length);
+        const normalized = Math.min(100, Math.round(rms * 260));
         setAudioLevel(normalized);
+        if (onLevelRef.current) {
+          onLevelRef.current(normalized);
+        }
 
         animFrameRef.current = requestAnimationFrame(updateMeter);
       };
@@ -90,6 +100,7 @@ export function useAudioStream({
   };
 
   const stopLevelMeter = () => {
+    analyserRef.current = null;
     if (animFrameRef.current) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
@@ -103,19 +114,30 @@ export function useAudioStream({
 
   // Start Audio Recording & Streaming
   const startRecording = useCallback(async () => {
+    if (mediaStreamRef.current) {
+      return true;
+    }
     setStreamError(null);
     chunkIndexRef.current = 0;
 
     try {
       // 1. Request microphone permissions with voice optimization constraints
+      const audioConstraints = streamToServer
+        ? {
+            channelCount: 1,
+            sampleRate: 16000,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          }
+        : {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          };
+
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1, // Mono for efficient STT transcription
-          sampleRate: 16000, // Optimal standard for Deepgram/Whisper
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: audioConstraints,
         video: false,
       });
 
@@ -123,22 +145,6 @@ export function useAudioStream({
 
       // Start volume level visualization
       startLevelMeter(stream);
-
-      // 2. Configure MediaRecorder
-      const mimeType = getSupportedMimeType();
-      const recorderOptions = mimeType ? { mimeType } : undefined;
-      const mediaRecorder = new MediaRecorder(stream, recorderOptions);
-      mediaRecorderRef.current = mediaRecorder;
-
-      const selectedMime = mediaRecorder.mimeType || 'audio/webm';
-
-      // Notify backend that a new audio stream session has initiated
-      socket.emit('audio_stream_start', {
-        sessionToken,
-        mimeType: selectedMime,
-        sampleRate: 16000,
-        timestamp: Date.now(),
-      });
 
       const startTime = Date.now();
       setMetrics({
@@ -148,43 +154,59 @@ export function useAudioStream({
         durationSeconds: 0,
       });
 
-      // Stream data chunks as they become available
-      mediaRecorder.ondataavailable = async (event) => {
-        if (event.data && event.data.size > 0 && socket.connected) {
-          const buffer = await event.data.arrayBuffer();
-          const chunkIndex = chunkIndexRef.current++;
+      if (streamToServer) {
+        // 2. Configure MediaRecorder only when server STT (Deepgram) is active
+        const mimeType = getSupportedMimeType();
+        const recorderOptions = mimeType ? { mimeType } : undefined;
+        const mediaRecorder = new MediaRecorder(stream, recorderOptions);
+        mediaRecorderRef.current = mediaRecorder;
 
-          socket.emit('audio_chunk', {
-            sessionToken,
-            chunkIndex,
-            data: buffer,
-            size: event.data.size,
-            timestamp: Date.now(),
-          });
+        const selectedMime = mediaRecorder.mimeType || 'audio/webm';
 
-          setMetrics((prev) => ({
-            ...prev,
-            chunksSent: prev.chunksSent + 1,
-            totalBytes: prev.totalBytes + event.data.size,
-          }));
+        socket.emit('audio_stream_start', {
+          sessionToken,
+          mimeType: selectedMime,
+          sampleRate: 16000,
+          timestamp: Date.now(),
+        });
 
-          if (onChunkSent) {
-            onChunkSent({
+        mediaRecorder.ondataavailable = async (event) => {
+          if (event.data && event.data.size > 0 && socket.connected) {
+            const buffer = await event.data.arrayBuffer();
+            const chunkIndex = chunkIndexRef.current++;
+
+            socket.emit('audio_chunk', {
+              sessionToken,
               chunkIndex,
+              data: buffer,
               size: event.data.size,
               timestamp: Date.now(),
             });
+
+            setMetrics((prev) => ({
+              ...prev,
+              chunksSent: prev.chunksSent + 1,
+              totalBytes: prev.totalBytes + event.data.size,
+            }));
+
+            if (onChunkSent) {
+              onChunkSent({
+                chunkIndex,
+                size: event.data.size,
+                timestamp: Date.now(),
+              });
+            }
           }
-        }
-      };
+        };
 
-      mediaRecorder.onerror = (event) => {
-        console.error('[MediaRecorder Error]', event.error);
-        setStreamError(event.error?.message || 'MediaRecorder failed');
-      };
+        mediaRecorder.onerror = (event) => {
+          console.error('[MediaRecorder Error]', event.error);
+          setStreamError(event.error?.message || 'MediaRecorder failed');
+        };
 
-      // Start timesliced chunk recording
-      mediaRecorder.start(timeslice);
+        mediaRecorder.start(timeslice);
+      }
+
       setIsRecording(true);
       setIsMuted(false);
 
@@ -196,6 +218,7 @@ export function useAudioStream({
         }));
       }, 1000);
 
+      return true;
     } catch (err) {
       console.error('[useAudioStream Error]', err);
       let errMsg = 'Failed to access microphone';
@@ -206,8 +229,9 @@ export function useAudioStream({
       }
       setStreamError(errMsg);
       setIsRecording(false);
+      return false;
     }
-  }, [sessionToken, timeslice, onChunkSent]);
+  }, [sessionToken, timeslice, streamToServer, onChunkSent]);
 
   // Stop Audio Recording & Streaming
   const stopRecording = useCallback(() => {

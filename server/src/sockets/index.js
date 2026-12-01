@@ -38,9 +38,9 @@ export const registerSocketHandlers = (io) => {
     });
 
     // End Interview & Trigger Evaluation
-    socket.on('end_interview', async () => {
+    socket.on('end_interview', async (payload = {}) => {
       console.log(`[Socket.io] End interview requested for socket: ${socket.id}`);
-      await interviewManager.endInterview(socket.id);
+      await interviewManager.endInterview(socket.id, payload);
     });
 
     // Candidate submits text answer (or recognized Web Speech API dictation)

@@ -31,7 +31,7 @@ async function runFullIntegrationTest() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      name: 'Alex Mercer',
+      name: 'Aarav Sharma',
       email: uniqueEmail,
       password: 'Password123!',
       targetRole: 'Senior Full-Stack Engineer',

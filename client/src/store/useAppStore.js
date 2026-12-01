@@ -35,11 +35,19 @@ export const useAppStore = create((set) => ({
         ...state.conversation,
         {
           id: Date.now() + Math.random(),
-          timestamp: new Date().toLocaleTimeString(),
+          timestamp: new Date().toISOString(),
           ...turn,
         },
       ],
     })),
+
+  resetSession: () =>
+    set({
+      turnState: 'WAITING_FOR_USER',
+      candidateInterim: '',
+      aiCurrentTokenStream: '',
+      conversation: [],
+    }),
 
   addLog: (message, type = 'info') =>
     set((state) => ({

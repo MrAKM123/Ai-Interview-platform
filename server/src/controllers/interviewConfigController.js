@@ -16,6 +16,7 @@ export const configureAndCreateInterview = async (req, res, next) => {
     const {
       role = req.user.targetRole || 'Full-Stack Developer',
       interviewType = 'technical',
+      interactionMode = 'audio',
       experienceLevel = req.user.experienceLevel || 'mid',
       difficulty = 'medium',
       durationMinutes = 30,
@@ -25,27 +26,50 @@ export const configureAndCreateInterview = async (req, res, next) => {
       jobDescriptionId = null,
     } = req.body;
 
-    console.log(`[InterviewConfigController] Configuring interview for user: ${userId} (${role}, ${interviewType}, ${difficulty})`);
+    const cleanMode = interactionMode === 'text' ? 'text' : 'audio';
 
-    // 1. Fetch optional contextual sources
+    const normalizedTopics = Array.isArray(topics)
+      ? topics.map((t) => String(t).trim()).filter(Boolean)
+      : [];
+    const effectiveTopics =
+      normalizedTopics.length > 0
+        ? normalizedTopics
+        : req.user.skills && req.user.skills.length > 0
+        ? req.user.skills
+        : ['System Design', 'APIs'];
+
+    console.log(
+      `[InterviewConfigController] Configuring interview for user: ${userId} (${role}, ${interviewType}, ${difficulty}, ${questionCount}q, ${durationMinutes}m, topics: ${effectiveTopics.join(', ')})`
+    );
+
+    // 1. Fetch optional contextual sources (auto-fallback to latest if user selected resume/JD mode without picking one)
     let resumeData = null;
     if (resumeId) {
       resumeData = await resumeStore.findById(resumeId);
+    } else if (interviewType === 'resume') {
+      const userResumes = await resumeStore.findByUserId(userId);
+      if (userResumes?.length > 0) resumeData = userResumes[0];
     }
 
     let jdData = null;
     if (jobDescriptionId) {
       jdData = await jdStore.findById(jobDescriptionId);
+    } else if (interviewType === 'job_description') {
+      const userJds = await jdStore.findByUserId(userId);
+      if (userJds?.length > 0) jdData = userJds[0];
     }
 
-    // 2. Generate structured questions using Gemini AI
+    // 2. Generate structured questions using Gemini AI (or requirement-aware local generator)
+    const effectiveCount = Math.min(10, Math.max(2, Number(questionCount) || 5));
+    const effectiveDuration = Math.min(90, Math.max(10, Number(durationMinutes) || 30));
+
     const generatedQuestions = await geminiQuestionService.generateInterviewQuestions({
       role,
       interviewType,
       experienceLevel,
       difficulty,
-      questionCount: Math.min(10, Math.max(2, Number(questionCount) || 5)),
-      topics: Array.isArray(topics) && topics.length > 0 ? topics : req.user.skills || ['System Design', 'APIs'],
+      questionCount: effectiveCount,
+      topics: effectiveTopics,
       resumeData,
       jdData,
     });
@@ -55,18 +79,19 @@ export const configureAndCreateInterview = async (req, res, next) => {
       userId,
       role,
       interviewType,
+      interactionMode: cleanMode,
       experienceLevel,
       difficulty,
-      durationMinutes: Number(durationMinutes) || 30,
+      durationMinutes: effectiveDuration,
       questionCount: generatedQuestions.length,
-      topics: Array.isArray(topics) ? topics : [],
-      resumeId: resumeId || undefined,
-      jobDescriptionId: jobDescriptionId || undefined,
+      topics: effectiveTopics,
+      resumeId: resumeData?._id || resumeData?.id || resumeId || undefined,
+      jobDescriptionId: jdData?._id || jdData?.id || jobDescriptionId || undefined,
       generatedQuestions,
       status: 'configured',
     });
 
-    // 4. Pre-initialize live session in SessionStore with first question
+    // 4. Pre-initialize live session in SessionStore with exact setup and first question
     const sessionToken = `session_${interviewRecord._id || interviewRecord.id}_${uuidv4().slice(0, 8)}`;
     const firstQuestion = generatedQuestions[0]?.questionText || 'Let us start by discussing your background and core technical architectural experience.';
 
@@ -75,12 +100,18 @@ export const configureAndCreateInterview = async (req, res, next) => {
       interviewId: interviewRecord._id || interviewRecord.id,
       userId,
       role,
+      interviewType,
+      interactionMode: cleanMode,
+      experienceLevel,
+      difficulty,
+      durationMinutes: effectiveDuration,
+      topics: effectiveTopics,
       status: 'in_progress',
       startedAt: new Date(),
       transcript: [
         {
           speaker: 'ai',
-          text: `Hi there! I'm Alex, your technical interviewer at HireYou for the ${role} position. We have tailored ${generatedQuestions.length} questions across your chosen topics. To begin: ${firstQuestion}`,
+          text: `Hi there! I'm Ananya, your interviewer at HireYou for the ${role} position (${difficulty} ${interviewType} round). We have ${generatedQuestions.length} questions prepared${effectiveTopics.length ? ` covering ${effectiveTopics.slice(0, 3).join(', ')}` : ''}. To begin: ${firstQuestion}`,
           timestamp: new Date(),
         },
       ],

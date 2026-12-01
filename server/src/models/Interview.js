@@ -34,6 +34,11 @@ const interviewSchema = new mongoose.Schema(
       enum: ['technical', 'hr', 'mixed', 'resume', 'job_description'],
       default: 'technical',
     },
+    interactionMode: {
+      type: String,
+      enum: ['audio', 'text'],
+      default: 'audio',
+    },
     experienceLevel: {
       type: String,
       enum: ['entry', 'junior', 'mid', 'senior', 'lead'],

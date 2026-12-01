@@ -3,5 +3,30 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  accent-color: #18181b;
+}
+
+::selection {
+  background-color: #dbeafe;
+  color: #1e3a8a;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: #f7f6f2;
+  color: #18181b;
+}
+
+/* Non-intrusive validation styling only after user interaction */
+input:not([type='range']):user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: #be123c;
+}
+
+@media print {
+  body {
+    background-color: #ffffff;
+  }
 }

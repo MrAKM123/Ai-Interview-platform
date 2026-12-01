@@ -76,21 +76,24 @@ class ResumeStore {
   async deleteResume(resumeId, userId) {
     const rid = resumeId?.toString();
     const uid = userId?.toString();
+    let deletedInMongo = false;
 
     if (this.isMongoConnected()) {
       try {
-        await Resume.findOneAndDelete({ _id: rid, userId: uid });
+        const res = await Resume.findOneAndDelete({ _id: rid, userId: uid });
+        deletedInMongo = Boolean(res);
       } catch (err) {
         console.warn('[ResumeStore] Mongo deleteResume fallback:', err.message);
       }
     }
 
     const item = this.memoryResumes.get(rid);
+    let deletedInMemory = false;
     if (item && item.userId?.toString() === uid) {
       this.memoryResumes.delete(rid);
-      return true;
+      deletedInMemory = true;
     }
-    return false;
+    return deletedInMongo || deletedInMemory;
   }
 }
 

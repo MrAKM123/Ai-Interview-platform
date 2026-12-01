@@ -58,18 +58,28 @@ export class InterviewSessionManager {
     const assignedRole = existingSession?.role || role || 'Senior Full-Stack Engineer';
     const configuredQuestions = existingSession?.configuredQuestions || [];
     const initialIndex = existingSession?.currentQuestionIndex || 0;
+    const durationMinutes = existingSession?.durationMinutes || 30;
+    const interviewType = existingSession?.interviewType || 'technical';
+    const interactionMode = existingSession?.interactionMode || 'audio';
+    const difficulty = existingSession?.difficulty || 'medium';
+    const topics = existingSession?.topics || [];
 
-    let initialGreeting = `Hi there! I'm Alex, your technical interviewer today for the ${assignedRole} position at hireYou. Whenever you're ready, let's begin by discussing your background and core architectural experience.`;
+    let initialGreeting = `Hi there! I'm Ananya, your technical interviewer today for the ${assignedRole} position at hireYou. Whenever you're ready, let's begin by discussing your background and core architectural experience.`;
     
     if (configuredQuestions.length > 0) {
       const q = configuredQuestions[initialIndex];
-      initialGreeting = `Hi there! I'm Alex, your interviewer today for the ${assignedRole} role. We've prepared a focused series of ${configuredQuestions.length} questions. Let's begin: ${q.questionText || q}`;
+      initialGreeting = `Hi there! I'm Ananya, your interviewer today for the ${assignedRole} role. We've prepared a focused series of ${configuredQuestions.length} questions. Let's begin: ${q.questionText || q}`;
     }
 
     const session = {
       socketId: socket.id,
       sessionToken,
       role: assignedRole,
+      interviewType,
+      interactionMode,
+      difficulty,
+      durationMinutes,
+      topics,
       candidateId,
       startTime: Date.now(),
       state: TurnState.WAITING_FOR_USER,
@@ -94,25 +104,35 @@ export class InterviewSessionManager {
     };
 
     this.sessions.set(socket.id, session);
-    console.log(`[InterviewManager] Initialized interview session for socket: ${socket.id} (Token: ${sessionToken}, Questions: ${configuredQuestions.length})`);
+    console.log(`[InterviewManager] Initialized interview session for socket: ${socket.id} (Token: ${sessionToken}, Mode: ${interactionMode}, Questions: ${configuredQuestions.length})`);
 
-    // Create STT WebSocket stream
-    sttService.createLiveStream(socket.id, { sampleRate: 16000 });
+    // Create STT WebSocket stream when in audio mode
+    if (interactionMode === 'audio') {
+      sttService.createLiveStream(socket.id, { sampleRate: 16000 });
+    }
 
     socket.emit('turn_state_change', { state: session.state });
-    socket.emit('ai_initial_greeting', {
-      greeting: session.conversationHistory[0].content,
-      role: session.role,
-    });
 
-    // Notify client of interview questions pipeline
+    // Emit session_ready BEFORE ai_initial_greeting so client knows interactionMode immediately
     socket.emit('session_ready', {
       sessionToken,
       role: session.role,
+      interviewType: session.interviewType,
+      interactionMode: session.interactionMode,
+      difficulty: session.difficulty,
+      durationMinutes: session.durationMinutes,
+      topics: session.topics,
       configuredQuestions: session.configuredQuestions,
       currentQuestionIndex: session.currentQuestionIndex,
       totalQuestions: session.configuredQuestions.length,
       currentQuestion: session.configuredQuestions[session.currentQuestionIndex] || null,
+      serverSttActive: sttService.isConfigured(),
+    });
+
+    socket.emit('ai_initial_greeting', {
+      greeting: session.conversationHistory[0].content,
+      role: session.role,
+      interactionMode: session.interactionMode,
     });
 
     // Ensure session document exists or is updated in store
@@ -218,7 +238,12 @@ export class InterviewSessionManager {
     }
 
     session.candidateTranscriptAccumulator = text;
-    await this.commitCandidateTurn(socketId);
+    const commitPromise = this.commitCandidateTurn(socketId);
+    session.pendingTurnPromise = commitPromise;
+    await commitPromise;
+    if (session.pendingTurnPromise === commitPromise) {
+      session.pendingTurnPromise = null;
+    }
   }
 
   /**
@@ -359,15 +384,37 @@ export class InterviewSessionManager {
   /**
    * Conclude interview, persist full transcript to MongoDB, and trigger async scoring
    */
-  async endInterview(socketId) {
+  async endInterview(socketId, { finalAnswer = '' } = {}) {
     const session = this.sessions.get(socketId);
     if (!session) return;
 
-    session.state = TurnState.INTERVIEW_ENDED;
     if (session.silenceTimer) {
       clearTimeout(session.silenceTimer);
       session.silenceTimer = null;
     }
+
+    // Wait for any in-flight answer turn to complete before sealing transcript
+    if (session.pendingTurnPromise) {
+      try {
+        await session.pendingTurnPromise;
+      } catch {}
+    }
+
+    const trailingText = String(finalAnswer || session.candidateTranscriptAccumulator || '').trim();
+    session.candidateTranscriptAccumulator = '';
+    if (trailingText) {
+      const lastTurn = session.conversationHistory[session.conversationHistory.length - 1];
+      if (!lastTurn || lastTurn.role !== 'user' || lastTurn.content !== trailingText) {
+        session.conversationHistory.push({
+          role: 'user',
+          content: trailingText,
+          timestamp: new Date(),
+        });
+        this.io.to(socketId).emit('candidate_turn_committed', { text: trailingText });
+      }
+    }
+
+    session.state = TurnState.INTERVIEW_ENDED;
 
     this.io.to(socketId).emit('turn_state_change', { state: TurnState.INTERVIEW_ENDED });
     this.io.to(socketId).emit('interview_evaluating', {

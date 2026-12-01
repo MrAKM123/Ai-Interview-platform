@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import Navbar from '../components/common/Navbar';
+import AppShell from '../components/common/AppShell';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
-import { User, Mail, Briefcase, Plus, X, CheckCircle2, Shield, Save } from 'lucide-react';
+import { Plus, X, CheckCircle2, Save, AlertCircle } from 'lucide-react';
 
 export const Profile = () => {
   const { user, updateProfile } = useAuth();
@@ -63,7 +63,7 @@ export const Profile = () => {
 
     try {
       await updateProfile(formData);
-      setSuccessMsg('Profile and preferences updated successfully.');
+      setSuccessMsg('Changes saved.');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to update profile.');
@@ -73,81 +73,92 @@ export const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
-      <Navbar />
-
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="pb-4 border-b border-slate-800">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Profile & Preferences</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Customize your target role, experience tier, and core technical skills to calibrate AI interview questions.
+    <AppShell title="Profile" maxWidth="max-w-3xl">
+      <div className="space-y-6">
+        <div className="pb-5 border-b border-[#E5E2DA]">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+            Profile & preferences
+          </h1>
+          <p className="text-sm text-zinc-600 mt-1">
+            Update your target role, experience tier, and skills used to tailor mock interviews.
           </p>
         </div>
 
         {successMsg && (
-          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div
+            role="status"
+            className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium flex items-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs">
-            {errorMsg}
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+            <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Personal Information */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <User className="w-4 h-4 text-emerald-400" /> Personal Details
-            </h3>
+          <div className="bg-white border border-[#E5E2DA] rounded-xl p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-zinc-900">Personal details</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Full Name"
+                label="Full name"
                 name="name"
+                autoComplete="name"
                 value={formData.name}
                 onChange={handleChange}
                 required
               />
 
               <Input
-                label="Email Address"
+                label="Email address"
                 value={user?.email || ''}
                 disabled
-                helperText="Email is bound to your account identifier."
+                className="bg-[#F7F6F2] text-zinc-500 cursor-not-allowed"
+                helperText="Account email cannot be changed here."
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-300">Brief Bio / Summary</label>
+              <label htmlFor="profile-bio" className="block text-sm font-medium text-zinc-800">
+                Short bio
+              </label>
               <textarea
+                id="profile-bio"
                 name="bio"
                 rows={3}
                 value={formData.bio}
                 onChange={handleChange}
-                placeholder="Senior engineer focusing on distributed real-time systems..."
-                className="w-full rounded-lg bg-slate-900 border border-slate-800 text-slate-100 placeholder-slate-500 text-xs sm:text-sm p-3 outline-none focus:border-slate-600 focus:ring-1 focus:ring-slate-600/30"
+                placeholder="Briefly describe your background or the roles you are preparing for..."
+                className="w-full rounded-lg bg-white border border-zinc-300 hover:border-zinc-400 focus-visible:border-zinc-900 text-zinc-900 placeholder-zinc-400 text-sm p-3 outline-none resize-y"
               />
             </div>
           </div>
 
           {/* Target Role & Seniority */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-teal-400" /> Target Role Calibration
-            </h3>
+          <div className="bg-white border border-[#E5E2DA] rounded-xl p-6 space-y-5">
+            <h2 className="text-sm font-semibold text-zinc-900">Role calibration</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">Target Position</label>
+                <label htmlFor="profile-role" className="block text-sm font-medium text-zinc-800">
+                  Target position
+                </label>
                 <select
+                  id="profile-role"
                   name="targetRole"
                   value={formData.targetRole}
                   onChange={handleChange}
-                  className="w-full rounded-lg bg-slate-900 border border-slate-800 text-slate-100 text-xs py-2 px-3 outline-none focus:border-slate-600"
+                  className="w-full rounded-lg bg-white border border-zinc-300 hover:border-zinc-400 text-zinc-900 text-sm min-h-[42px] px-3 outline-none focus-visible:border-zinc-900"
                 >
                   {roles.map((r) => (
                     <option key={r} value={r}>
@@ -158,59 +169,64 @@ export const Profile = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">Experience Tier</label>
+                <label htmlFor="profile-level" className="block text-sm font-medium text-zinc-800">
+                  Experience level
+                </label>
                 <select
+                  id="profile-level"
                   name="experienceLevel"
                   value={formData.experienceLevel}
                   onChange={handleChange}
-                  className="w-full rounded-lg bg-slate-900 border border-slate-800 text-slate-100 text-xs py-2 px-3 outline-none focus:border-slate-600"
+                  className="w-full rounded-lg bg-white border border-zinc-300 hover:border-zinc-400 text-zinc-900 text-sm min-h-[42px] px-3 outline-none focus-visible:border-zinc-900"
                 >
-                  <option value="entry">Entry-Level (0 - 1 years)</option>
-                  <option value="junior">Junior (1 - 3 years)</option>
-                  <option value="mid">Mid-Level (3 - 5 years)</option>
-                  <option value="senior">Senior (5 - 8 years)</option>
+                  <option value="entry">Entry-Level (0–1 years)</option>
+                  <option value="junior">Junior (1–3 years)</option>
+                  <option value="mid">Mid-Level (3–5 years)</option>
+                  <option value="senior">Senior (5–8 years)</option>
                   <option value="lead">Staff / Lead (8+ years)</option>
                 </select>
               </div>
             </div>
 
             {/* Technical Skills Tag Manager */}
-            <div className="space-y-2 pt-2">
-              <label className="block text-xs font-medium text-slate-300">
-                Core Technical Skills (Used by AI Interviewer to adapt questions)
+            <div className="space-y-2.5 pt-2 border-t border-[#EFECE6]">
+              <label htmlFor="new-skill-input" className="block text-sm font-medium text-zinc-800">
+                Technical skills
               </label>
 
-              <div className="flex flex-wrap gap-2 mb-2">
+              <div className="flex flex-wrap gap-2">
                 {formData.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs text-slate-200 font-mono"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F6F2] border border-[#E5E2DA] text-xs font-medium text-zinc-800"
                   >
                     <span>{skill}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveSkill(skill)}
-                      className="text-slate-500 hover:text-rose-400 transition-colors"
+                      className="text-zinc-400 hover:text-rose-700 transition-colors"
+                      aria-label={`Remove ${skill}`}
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </span>
                 ))}
               </div>
 
-              <div className="flex gap-2 max-w-sm">
+              <div className="flex gap-2 max-w-sm pt-1">
                 <input
+                  id="new-skill-input"
                   type="text"
-                  placeholder="e.g. Docker, GraphQL, Redis"
+                  placeholder="Add a skill (e.g. Docker, Redis)"
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       handleAddSkill(e);
                     }
                   }}
-                  className="flex-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-100 text-xs px-3 py-1.5 outline-none focus:border-slate-600"
+                  className="flex-1 rounded-lg bg-white border border-zinc-300 text-zinc-900 placeholder-zinc-400 text-sm px-3 min-h-[38px] outline-none focus-visible:border-zinc-900"
                 />
                 <Button type="button" variant="secondary" size="sm" onClick={handleAddSkill} icon={Plus}>
                   Add
@@ -219,14 +235,14 @@ export const Profile = () => {
             </div>
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end">
             <Button type="submit" variant="primary" size="md" isLoading={loading} icon={Save}>
-              Save Profile Changes
+              Save changes
             </Button>
           </div>
         </form>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

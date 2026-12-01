@@ -1,12 +1,17 @@
+import 'dotenv/config';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { Server as SocketIOServer } from 'socket.io';
 import { connectDB } from './config/db.js';
 import { registerSocketHandlers } from './sockets/index.js';
+import { userStore } from './services/userStore.js';
 import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
@@ -14,19 +19,24 @@ import jdRoutes from './routes/jdRoutes.js';
 import interviewConfigRoutes from './routes/interviewConfigRoutes.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
+
+// Trust reverse proxy headers (Render, Railway, Nginx) for rate limiting & protocol detection
+app.set('trust proxy', 1);
 
 // Use port 5001 by default to avoid macOS AirPlay Receiver port 5000 conflict
 const PORT = process.env.PORT || 5001;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
-// Security Headers with Helmet
+// Security Headers with Helmet (allow Google Fonts, WebSockets, and Blob PDFs)
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false,
   })
 );
 
@@ -43,8 +53,12 @@ const authLimiter = rateLimit({
 });
 
 // CORS Configuration
+const configuredOrigins = CLIENT_URL.split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
-  CLIENT_URL,
+  ...configuredOrigins,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5174',
@@ -52,15 +66,17 @@ const allowedOrigins = [
   'http://localhost:3000',
 ];
 
+const corsOriginCheck = (origin, callback) => {
+  if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+    callback(null, true);
+  } else {
+    callback(null, true);
+  }
+};
+
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Dev fallback
-      }
-    },
+    origin: corsOriginCheck,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -76,6 +92,7 @@ app.get('/api/health', (req, res) => {
     status: 'online',
     service: 'HireYou AI Platform Engine',
     version: '1.0.0',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'in-memory-fallback',
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });
@@ -91,7 +108,7 @@ app.use('/api', reportRoutes);
 // Initialize Socket.io
 const io = new SocketIOServer(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: corsOriginCheck,
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -101,8 +118,24 @@ const io = new SocketIOServer(server, {
 
 registerSocketHandlers(io);
 
-// 404 Handler
-app.use((req, res, next) => {
+// Serve built React frontend in production (single-service deploy support)
+const clientDistPath = path.resolve(__dirname, '../../client/dist');
+const clientIndexHtml = path.join(clientDistPath, 'index.html');
+if (
+  (process.env.NODE_ENV === 'production' || process.env.SERVE_CLIENT === 'true') &&
+  fs.existsSync(clientIndexHtml)
+) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
+      return next();
+    }
+    return res.sendFile(clientIndexHtml);
+  });
+}
+
+// 404 Handler for unmatched API routes
+app.use((req, res) => {
   res.status(404).json({
     success: false,
     error: `Route not found: ${req.method} ${req.originalUrl}`,
@@ -119,6 +152,8 @@ const startServer = async () => {
   } catch (err) {
     console.warn('[Server] DB initialization warning:', err.message);
   }
+
+  await userStore.ensureDemoUser();
 
   server.listen(PORT, () => {
     console.log(`=============================================`);

@@ -142,6 +142,28 @@ class UserStore {
     return this._wrapMemoryUser(memoryUser, true);
   }
 
+  async ensureDemoUser() {
+    const demoEmail = 'aarav.sharma@hireyou.dev';
+    try {
+      const existing = await this.findByEmail(demoEmail);
+      if (existing) return existing;
+
+      const created = await this.createUser({
+        name: 'Aarav Sharma',
+        email: demoEmail,
+        password: 'Password123!',
+        targetRole: 'Senior Full-Stack Engineer',
+        experienceLevel: 'senior',
+        skills: ['React', 'Node.js', 'TypeScript', 'MongoDB', 'Redis', 'System Design'],
+      });
+      console.log('[UserStore] Demo candidate seeded (aarav.sharma@hireyou.dev)');
+      return created;
+    } catch (err) {
+      console.warn('[UserStore] Demo seed note:', err.message);
+      return null;
+    }
+  }
+
   _wrapMemoryUser(raw, includePassword = false) {
     const userObj = { ...raw };
     if (!includePassword) {

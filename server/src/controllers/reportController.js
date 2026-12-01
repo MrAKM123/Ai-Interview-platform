@@ -25,7 +25,7 @@ export const getInterviewReport = async (req, res, next) => {
         transcript: [
           {
             speaker: 'ai',
-            text: "Hi there! I'm Alex, your technical interviewer today for the Senior Full-Stack Engineer role at hireYou. Let's begin by discussing your experience with real-time web applications.",
+            text: "Hi there! I'm Ananya, your technical interviewer today for the Senior Full-Stack Engineer role at hireYou. Let's begin by discussing your experience with real-time web applications.",
             timestamp: new Date(Date.now() - 60000),
           },
           {

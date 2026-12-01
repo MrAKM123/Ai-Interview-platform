@@ -39,6 +39,15 @@ const skillBreakdownSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const studyPlanItemSchema = new mongoose.Schema(
+  {
+    topic: { type: String, required: true },
+    priority: { type: String, enum: ['High', 'Medium', 'Low'], default: 'Medium' },
+    actionableExercise: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const sessionReportSchema = new mongoose.Schema(
   {
     overallScore: { type: Number, min: 0, max: 100 },
@@ -51,6 +60,7 @@ const sessionReportSchema = new mongoose.Schema(
     breakdown: [skillBreakdownSchema],
     strengths: [{ type: String }],
     areasOfImprovement: [{ type: String }],
+    personalizedStudyPlan: [studyPlanItemSchema],
     antiGamingFlags: [{ type: String }],
     evaluatedAt: { type: Date },
   },
@@ -62,6 +72,11 @@ const sessionSchema = new mongoose.Schema(
     interviewId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Interview',
+      index: true,
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       index: true,
     },
     candidateId: {
@@ -83,6 +98,33 @@ const sessionSchema = new mongoose.Schema(
     role: {
       type: String,
       default: 'Senior Full-Stack Engineer',
+    },
+    interviewType: {
+      type: String,
+      default: 'technical',
+    },
+    interactionMode: {
+      type: String,
+      enum: ['audio', 'text'],
+      default: 'audio',
+    },
+    experienceLevel: {
+      type: String,
+      default: 'mid',
+    },
+    difficulty: {
+      type: String,
+      default: 'medium',
+    },
+    durationMinutes: {
+      type: Number,
+      default: 30,
+    },
+    topics: [{ type: String }],
+    configuredQuestions: [{ type: mongoose.Schema.Types.Mixed }],
+    currentQuestionIndex: {
+      type: Number,
+      default: 0,
     },
     status: {
       type: String,

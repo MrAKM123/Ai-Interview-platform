@@ -13,17 +13,22 @@ export class STTService extends EventEmitter {
     this.connections = new Map(); // socketId -> liveConnection
   }
 
+  isConfigured() {
+    return Boolean(this.apiKey && !this.apiKey.includes('your_deepgram_api_key'));
+  }
+
   /**
    * Create or retrieve a live STT WebSocket stream for a specific socket
    */
   createLiveStream(socketId, options = {}) {
-    if (!this.apiKey || this.apiKey.includes('your_deepgram_api_key')) {
+    if (!this.isConfigured()) {
       console.warn(`[STT Service] DEEPGRAM_API_KEY is missing or unset. Running in simulated STT mode for development.`);
       return this._createMockLiveStream(socketId);
     }
 
     try {
-      // Configure Deepgram live streaming options
+      // Configure Deepgram live streaming options (auto-detects containerized WebM/Opus)
+      const isRawPcm = options.mimeType?.includes('linear16');
       const deepgramLive = this.client.listen.live({
         model: 'nova-2',
         language: 'en-US',
@@ -32,9 +37,7 @@ export class STTService extends EventEmitter {
         interim_results: true,
         endpointing: 300, // ms of silence to declare endpoint
         vad_events: true,
-        encoding: options.mimeType?.includes('opus') ? 'opus' : undefined,
-        sample_rate: options.sampleRate || 16000,
-        channels: 1,
+        ...(isRawPcm ? { encoding: 'linear16', sample_rate: options.sampleRate || 16000, channels: 1 } : {}),
       });
 
       // Bind Deepgram Live Events

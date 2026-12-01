@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { authService } from '../../services/authService';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import { Radio, Mail, ArrowLeft, CheckCircle2, Copy } from 'lucide-react';
+import BrandMark from '../../components/common/BrandMark';
+import { Mail, ArrowLeft, CheckCircle2, Copy, AlertCircle } from 'lucide-react';
 
 export const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -16,7 +17,7 @@ export const ForgotPassword = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email) {
-      setError('Please provide your email address.');
+      setError('Please enter your email address.');
       return;
     }
 
@@ -30,7 +31,7 @@ export const ForgotPassword = () => {
         setResetUrl(data.resetUrl);
       }
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Request failed.');
+      setError(err.response?.data?.error || err.message || 'Could not process request.');
     } finally {
       setLoading(false);
     }
@@ -45,76 +46,89 @@ export const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
-        <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mb-1">
-          <Radio className="w-5 h-5" />
+    <div className="min-h-screen bg-[#F7F6F2] text-zinc-900 flex flex-col justify-center py-12 px-4 sm:px-6">
+      <div className="w-full max-w-md mx-auto space-y-6">
+        <div className="flex items-center gap-2.5">
+          <BrandMark className="w-7 h-7" />
+          <span className="font-semibold text-base text-zinc-900">HireYou</span>
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-          Reset your password
-        </h1>
-        <p className="text-xs text-slate-400 max-w-sm mx-auto">
-          Enter your registered email address and we will generate a secure reset link.
-        </p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+            Reset your password
+          </h1>
+          <p className="text-sm text-zinc-600">
+            Enter the email you used to register and we will generate a reset link.
+          </p>
+        </div>
+
+        <div className="bg-white border border-[#E5E2DA] rounded-2xl p-6 sm:p-8 shadow-sm">
           {submitted ? (
-            <div className="space-y-4 text-center">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-5 h-5" />
+            <div className="space-y-4">
+              <div className="flex items-center gap-2.5 text-emerald-800">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                <h2 className="text-base font-semibold">Reset link generated</h2>
               </div>
-              <h3 className="text-sm font-semibold text-white">Reset Link Ready</h3>
-              <p className="text-xs text-slate-400">
-                If an account exists for <span className="text-slate-200 font-mono">{email}</span>, the reset link has been created.
+              <p className="text-sm text-zinc-600">
+                If an account exists for <span className="font-mono text-zinc-900">{email}</span>, you can use the reset link below.
               </p>
 
               {resetUrl && (
-                <div className="mt-4 p-3 bg-slate-950 border border-slate-800 rounded-xl text-left space-y-2">
-                  <span className="text-[11px] font-mono text-slate-500 block">Development Instant Reset URL:</span>
-                  <div className="text-[11px] font-mono text-emerald-400 break-all bg-slate-900 p-2 rounded border border-slate-800">
+                <div className="p-3.5 bg-[#F7F6F2] border border-[#E5E2DA] rounded-xl space-y-2.5">
+                  <span className="text-[11px] font-medium text-zinc-500 block">
+                    Local reset URL
+                  </span>
+                  <div className="text-xs font-mono text-zinc-800 break-all bg-white p-2.5 rounded-lg border border-[#E5E2DA]">
                     {resetUrl}
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex items-center gap-3 pt-1">
                     <button
+                      type="button"
                       onClick={copyResetLink}
-                      className="text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded bg-slate-800 border border-slate-700 flex items-center gap-1.5"
+                      className="text-xs font-medium text-zinc-700 hover:text-zinc-900 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 inline-flex items-center gap-1.5"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      <span>{copied ? 'Copied Link!' : 'Copy Link'}</span>
+                      <span>{copied ? 'Copied' : 'Copy link'}</span>
                     </button>
                     <Link
-                      to={resetUrl.replace('http://localhost:5173', '')}
-                      className="text-xs text-emerald-400 hover:text-emerald-300 underline font-medium"
+                      to={resetUrl.replace(/^https?:\/\/[^/]+/, '')}
+                      className="text-xs font-semibold text-blue-700 hover:text-blue-800 underline underline-offset-4"
                     >
-                      Click to Open Reset Page
+                      Open reset page
                     </Link>
                   </div>
                 </div>
               )}
 
-              <div className="pt-3">
+              <div className="pt-2">
                 <Link
                   to="/login"
-                  className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="text-sm text-zinc-600 hover:text-zinc-900 inline-flex items-center gap-1.5"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
+                  <ArrowLeft className="w-4 h-4" /> Back to sign in
                 </Link>
               </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs">
-                  {error}
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                  <span>{error}</span>
                 </div>
               )}
 
               <Input
-                label="Registered Email"
+                label="Registered email"
                 type="email"
-                placeholder="you@domain.com"
+                name="email"
+                autoComplete="username"
+                spellCheck="false"
+                enterKeyHint="done"
+                placeholder="you@example.com"
                 icon={Mail}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -125,19 +139,19 @@ export const ForgotPassword = () => {
               <Button
                 type="submit"
                 variant="primary"
-                size="md"
+                size="lg"
                 className="w-full"
                 isLoading={loading}
               >
-                Generate Reset Link
+                Send reset link
               </Button>
 
-              <div className="text-center pt-2">
+              <div className="pt-2 text-center">
                 <Link
                   to="/login"
-                  className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                  className="text-sm text-zinc-600 hover:text-zinc-900 inline-flex items-center gap-1.5"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
+                  <ArrowLeft className="w-4 h-4" /> Back to sign in
                 </Link>
               </div>
             </form>

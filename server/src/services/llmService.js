@@ -41,16 +41,17 @@ export class LLMService extends EventEmitter {
   } = {}) {
     let questionGuidance = '';
     if (currentQuestion) {
+      const expected = currentQuestion.expectedKeyPoints || currentQuestion.expectedPoints;
       questionGuidance = `
 CURRENT INTERVIEW QUESTION BEING ANSWERED:
 "${currentQuestion.questionText || currentQuestion}"
-${currentQuestion.expectedPoints ? `Key expected criteria to check: ${currentQuestion.expectedPoints.join(', ')}` : ''}
+${expected?.length ? `Key expected criteria to check: ${expected.join(', ')}` : ''}
 
 ${nextQuestion ? `NEXT QUESTION IN THE PIPELINE: "${nextQuestion.questionText || nextQuestion}"` : 'This is the final interview question in the set.'}
 `;
     }
 
-    return `You are Alex, an expert, encouraging, yet rigorous Technical Interviewer at ${company}, conducting a live interview with ${candidateName} for the role of ${role}.
+    return `You are Ananya, an expert, encouraging, yet rigorous Technical Interviewer at ${company}, conducting a live interview with ${candidateName} for the role of ${role}.
 
 CORE OBJECTIVES:
 - Maintain an authentic, interactive mock interview environment.
@@ -261,13 +262,21 @@ SECURITY GUARDRAILS:
     onComplete,
   }) {
     const startTime = Date.now();
+    const cleaned = (candidateResponse || '').trim();
+    const wordCount = cleaned.split(/\s+/).filter(Boolean).length;
+    const topicLabel = currentQuestion?.topic || currentQuestion?.category || 'that concept';
 
     let reply = '';
-    if (nextQuestion) {
+    if (wordCount < 4) {
+      const currentText = currentQuestion?.questionText || currentQuestion;
+      reply = currentText
+        ? `Got it—could you walk me through a bit more detail on how you would approach this? Specifically: ${currentText}`
+        : `I hear you. Could you elaborate a little more on your hands-on experience with ${role} systems and architecture?`;
+    } else if (nextQuestion) {
       const qText = nextQuestion.questionText || nextQuestion;
-      reply = `That is a well-reasoned perspective on handling scalability and state synchronization. Moving on to our next area: ${qText}`;
+      reply = `Thanks for walking through your approach on ${topicLabel}. Let's move to the next question: ${qText}`;
     } else {
-      reply = `Excellent breakdown of those architectural trade-offs and concurrency safeguards. You've articulated the key constraints cleanly. That covers our core question set for today!`;
+      reply = `Thank you for explaining those trade-offs on ${topicLabel}. You covered the key constraints clearly, and that wraps up our planned questions for today. Feel free to add anything else or end the session to view your scorecard.`;
     }
 
     const tokens = reply.split(' ');
