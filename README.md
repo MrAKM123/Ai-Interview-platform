@@ -12,20 +12,44 @@
 
 ## 📸 Screenshots
 
-### Workspace Overview
-![HireYou Dashboard Overview](screenshots/dashboard.png)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/dashboard.png" alt="HireYou Dashboard Overview" width="100%" />
+      <br />
+      <sub><strong>Dashboard Overview</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/live-room.png" alt="HireYou Live Interview Room" width="100%" />
+      <br />
+      <sub><strong>Live Interview Room (Audio & Text)</strong></sub>
+    </td>
+  </tr>
+</table>
 
-### Interview Setup (Audio Mock & Text Mock)
-![HireYou Interview Setup](screenshots/interview-setup.png)
-
-### Live Interview Room
-![HireYou Live Interview Room](screenshots/live-room.png)
-
-### Resume Review & Skill Extraction
-![HireYou Resume Review](screenshots/resume-review.png)
-
-### Performance Scorecard & Synchronized Transcript
-![HireYou Performance Scorecard](screenshots/scorecard.png)
+<details>
+<summary>View more screenshots (Interview Setup, Resume Review & Scorecard)</summary>
+<br />
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="screenshots/interview-setup.png" alt="HireYou Interview Setup" width="100%" />
+      <br />
+      <sub><strong>Interview Setup</strong></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/resume-review.png" alt="HireYou Resume Review" width="100%" />
+      <br />
+      <sub><strong>Resume Review</strong></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="screenshots/scorecard.png" alt="HireYou Performance Scorecard" width="100%" />
+      <br />
+      <sub><strong>Performance Scorecard</strong></sub>
+    </td>
+  </tr>
+</table>
+</details>
 
 ---
 
