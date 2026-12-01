@@ -1,12 +1,15 @@
 # HireYou — Real-Time AI Interview Preparation Platform
 
+[![Live Demo](https://img.shields.io/badge/LIVE%20APPLICATION-Open%20HireYou-18181B?style=for-the-badge&logo=render&logoColor=white)](https://hireyou-ai-interview.onrender.com)
+[![API Health](https://img.shields.io/badge/API%20STATUS-Health%20Check-15803D?style=for-the-badge)](https://hireyou-ai-interview.onrender.com/api/health)
+
 > A full-stack MERN & Generative AI platform built to help candidates prepare for technical and behavioral interviews through real-time voice or text mock interviews, resume diagnostics, job description matching, and recruiter-grade scorecards.
 
-**Live Application:** https://hireyou-ai-interview.onrender.com  
-**Health Check:** https://hireyou-ai-interview.onrender.com/api/health  
-**Demo Account:** `aarav.sharma@hireyou.dev` / `Password123!` *(or click **Fill demo credentials** on the login page)*
-
-*(Note: Hosted on Render's free tier—the first request after 15 minutes of inactivity may take ~30–50 seconds to wake up.)*
+> [!IMPORTANT]
+> ### 🌐 Live Demo: [https://hireyou-ai-interview.onrender.com](https://hireyou-ai-interview.onrender.com)
+> - **Health Check:** [https://hireyou-ai-interview.onrender.com/api/health](https://hireyou-ai-interview.onrender.com/api/health)
+> - **Demo Account:** `aarav.sharma@hireyou.dev` / `Password123!` *(or click **Fill demo credentials** on the login page)*
+> - *Hosted on Render's free tier — the first load after 15 minutes of inactivity takes ~30–50s to wake up.*
 
 ---
 
