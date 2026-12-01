@@ -4,6 +4,7 @@ import { authService } from '../../services/authService';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import BrandMark from '../../components/common/BrandMark';
+import Footer from '../../components/common/Footer';
 import { Mail, ArrowLeft, CheckCircle2, Copy, AlertCircle } from 'lucide-react';
 
 export const ForgotPassword = () => {
@@ -157,6 +158,8 @@ export const ForgotPassword = () => {
             </form>
           )}
         </div>
+
+        <Footer compact />
       </div>
     </div>
   );

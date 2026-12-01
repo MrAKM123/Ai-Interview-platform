@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import BrandMark from '../../components/common/BrandMark';
+import Footer from '../../components/common/Footer';
 import { Lock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const ResetPassword = () => {
@@ -129,6 +130,8 @@ export const ResetPassword = () => {
             </form>
           )}
         </div>
+
+        <Footer compact />
       </div>
     </div>
   );

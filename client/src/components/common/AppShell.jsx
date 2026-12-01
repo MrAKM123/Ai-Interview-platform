@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import BrandMark from './BrandMark';
+import Footer from './Footer';
 import {
   LayoutDashboard,
   FileText,
@@ -209,11 +210,14 @@ export const AppShell = ({ children, title = '', maxWidth = 'max-w-6xl' }) => {
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0">
-        <div className={`${maxWidth} w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8`}>
-          {children}
-        </div>
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col justify-between">
+        <main className="flex-1">
+          <div className={`${maxWidth} w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8`}>
+            {children}
+          </div>
+        </main>
+        <Footer maxWidth={maxWidth} />
+      </div>
     </div>
   );
 };
