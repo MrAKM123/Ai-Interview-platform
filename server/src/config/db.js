@@ -7,7 +7,7 @@ export const connectDB = async () => {
   try {
     const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/hireyou';
     const conn = await mongoose.connect(mongoURI, {
-      serverSelectionTimeoutMS: 2000,
+      serverSelectionTimeoutMS: process.env.MONGODB_URI ? 10000 : 2000,
     });
     console.log(`[Database] MongoDB Connected: ${conn.connection.host}`);
     return conn;
